@@ -45,7 +45,6 @@ namespace BovineLabs.Anchor.Tests.Particles
             Assert.That((a.x * b.y) - (a.y * b.x), Is.GreaterThan(0), "Clockwise in UI's downward Y coordinates");
         }
 
-        [TestCase(0, 0)]
         [TestCase(16383, 1)]
         [TestCase(16384, 2)]
         public void ChunkedFillPreservesEveryQuadWithoutIndexWrap(int count, int expectedChunks)

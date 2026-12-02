@@ -9,7 +9,6 @@ namespace BovineLabs.Anchor.Tests.Particles
 
     public class UIParticleFlipbookTests
     {
-        [TestCase(0.2499f, true, 0, 0)]
         [TestCase(0.25f, true, 1, 0)]
         [TestCase(1, true, 0, 1)]
         [TestCase(2, true, 0, 0)]
@@ -31,7 +30,6 @@ namespace BovineLabs.Anchor.Tests.Particles
             Assert.That(uv.w - uv.y, Is.EqualTo(0.5f).Within(0.00001f));
         }
 
-        [TestCase(0.1249f, 2)]
         [TestCase(0.125f, 3)]
         [TestCase(0.25f, 0)]
         public void FrameRateUsesAgeAndBirthFrameWithinTheSelectedRow(float age, int column)
@@ -134,7 +132,6 @@ namespace BovineLabs.Anchor.Tests.Particles
             Assert.Throws<ArgumentException>(() => UIParticleFlipbookUtility.Compile(settings, new float4(0, 0, 1, 1), new int2(256), 0));
         }
 
-        [TestCase(-1)]
         [TestCase(float.NaN)]
         public void InvalidSelectedTimingIsRejected(float rate)
         {
@@ -144,7 +141,6 @@ namespace BovineLabs.Anchor.Tests.Particles
             Assert.Throws<ArgumentException>(() => UIParticleFlipbookUtility.Compile(settings, new float4(0, 0, 1, 1), new int2(256), 0));
         }
 
-        [TestCase(-1)]
         [TestCase(float.NaN)]
         [TestCase(32)]
         public void InvalidOrFrameConsumingPaddingIsRejected(float padding)

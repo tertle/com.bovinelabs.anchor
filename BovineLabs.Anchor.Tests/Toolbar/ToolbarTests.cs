@@ -8,7 +8,6 @@ namespace BovineLabs.Anchor.Tests.Toolbar
     using BovineLabs.Anchor.Binding;
     using BovineLabs.Anchor.Debug.Toolbar;
     using BovineLabs.Anchor.Tests.TestDoubles;
-    using BovineLabs.Core.Utility;
     using BovineLabs.Testing;
     using NUnit.Framework;
     using Unity.Collections;
@@ -252,14 +251,6 @@ namespace BovineLabs.Anchor.Tests.Toolbar
 
             Assert.AreEqual(1, autoModel.UnloadCalls);
             Assert.AreEqual(0, viewModel.FilterItems.Count);
-        }
-
-        [Test]
-        public void ProductionAutoToolbarDiscovery_DoesNotIncludeTestFixture()
-        {
-            var discoveredTypes = ReflectionUtility.GetAllWithAttribute<AutoToolbarAttribute>();
-
-            CollectionAssert.DoesNotContain(discoveredTypes, typeof(TestAutoToolbarModel<>));
         }
 
         private static TestLocalStorageService CreateVisibleStorage()

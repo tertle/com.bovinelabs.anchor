@@ -12,34 +12,6 @@ namespace BovineLabs.Anchor.Tests.Nav
     public class AnchorNavHostAdvancedTests
     {
         [Test]
-        public void PopupExistingStrategy_CloseOtherPopups_ReplacesPopupLayer()
-        {
-            using var context = new HostContext();
-            context.RegisterScreen("base");
-            context.RegisterScreen("popup-a");
-            context.RegisterScreen("popup-b");
-
-            context.Host.Navigate("base");
-            context.Host.Navigate("popup-a", new AnchorNavOptions {
-                PopupStrategy = AnchorPopupStrategy.PopupOnCurrent
-            });
-
-            context.Host.Navigate(
-                "popup-b",
-                new AnchorNavOptions
-                {
-                    PopupStrategy = AnchorPopupStrategy.PopupOnCurrent,
-                    PopupExistingStrategy = AnchorPopupExistingStrategy.CloseOtherPopups,
-                });
-
-            Assert.AreEqual("popup-b", context.Host.CurrentDestination);
-            Assert.IsTrue(context.Host.HasActivePopups);
-            Assert.IsTrue(context.Host.ClosePopup("popup-b"));
-            Assert.AreEqual("base", context.Host.CurrentDestination);
-            Assert.IsFalse(context.Host.HasActivePopups);
-        }
-
-        [Test]
         public void PopupExistingStrategy_PushNew_RestoresPreviousPopupSnapshot()
         {
             using var context = new HostContext();
@@ -161,7 +133,7 @@ namespace BovineLabs.Anchor.Tests.Nav
         }
 
         [Test]
-        public void CloseAllPopups_TrimsEquivalentBackStackSnapshots()
+        public void CloseOtherPopups_ReplacesPopupLayer_AndCloseAllPopupsTrimsEquivalentBackStackSnapshots()
         {
             using var context = new HostContext();
             context.RegisterScreen("base");
@@ -180,6 +152,9 @@ namespace BovineLabs.Anchor.Tests.Nav
                     PopupExistingStrategy = AnchorPopupExistingStrategy.CloseOtherPopups,
                 });
 
+            Assert.AreEqual("popup-b", context.Host.CurrentDestination);
+            Assert.IsTrue(context.Host.HasActivePopups);
+            Assert.IsFalse(context.Host.ClosePopup("popup-a"));
             Assert.IsTrue(context.Host.CanGoBack);
             Assert.IsTrue(context.Host.CloseAllPopups());
             Assert.AreEqual("base", context.Host.CurrentDestination);
@@ -211,20 +186,6 @@ namespace BovineLabs.Anchor.Tests.Nav
             Assert.IsTrue(context.Host.ClosePopup("popup-top"));
             Assert.AreEqual("panel", context.Host.CurrentDestination);
             Assert.IsFalse(context.Host.HasActivePopups);
-        }
-
-        [Test]
-        public void SharedPrefixArgumentsUpdate_ReentersCurrentDestination()
-        {
-            using var context = new HostContext();
-            var receiver = context.RegisterScreen("panel");
-
-            context.Host.Navigate("panel", new AnchorNavOptions(), AnchorNavArgument.String("x", "1"));
-            context.Host.Navigate("panel", new AnchorNavOptions(), AnchorNavArgument.String("x", "2"));
-
-            Assert.AreEqual(2, receiver.EnterCount);
-            Assert.AreEqual(0, receiver.ExitCount);
-            Assert.AreEqual(AnchorNavArgument.String("x", "2"), receiver.LastEnterArguments[0]);
         }
 
         private sealed class HostContext : IDisposable

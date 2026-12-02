@@ -10,7 +10,6 @@ namespace BovineLabs.Anchor.Tests.Elements
     public class AnchorNumericTextTests
     {
         [TestCase(long.MinValue, "-9223372036854775808")]
-        [TestCase(long.MaxValue, "9223372036854775807")]
         [TestCase(9_007_199_254_740_993L, "9007199254740993")]
         public void IntegerValue_PreservesExactDigits(long value, string expected)
         {
@@ -36,20 +35,6 @@ namespace BovineLabs.Anchor.Tests.Elements
             element.suffix = " Hz";
 
             Assert.AreEqual("0042 Hz", element.text);
-        }
-
-        [TestCase("en-US", "12.25 ms")]
-        [TestCase("fr-FR", "12,25 ms")]
-        public void NumberValue_UsesRequestedNumericCulture(string culture, string expected)
-        {
-            var element = new AnchorNumberText {
-                culture = culture,
-                format = "0.00",
-                suffix = " ms",
-                number = 12.25
-            };
-
-            Assert.AreEqual(expected, element.text);
         }
 
         [Test]

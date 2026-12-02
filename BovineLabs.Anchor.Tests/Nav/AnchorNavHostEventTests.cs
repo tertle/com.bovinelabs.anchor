@@ -23,18 +23,18 @@ namespace BovineLabs.Anchor.Tests.Nav
         }
 
         [Test]
-        public void EnteredExitedDestination_OrdersExitBeforeEnter_OnTransition()
+        public void Transition_OrdersExitBeforeEnter_AndPassesArgumentsToReceivers()
         {
             using var harness = new TestAnchorNavHostHarness();
-            harness.RegisterScreen("A");
-            harness.RegisterScreen("B");
+            var aReceiver = harness.RegisterScreen("A");
+            var bReceiver = harness.RegisterScreen("B");
 
             var events = new List<string>();
             harness.Host.EnteredDestination += (_, ve, _) => events.Add($"enter:{ve.name}");
             harness.Host.ExitedDestination += (_, ve, _) => events.Add($"exit:{ve.name}");
 
-            harness.Host.Navigate("A");
-            harness.Host.Navigate("B");
+            harness.Host.Navigate("A", AnchorNavArgument.String("k", "1"));
+            harness.Host.Navigate("B", AnchorNavArgument.String("k", "2"));
 
             CollectionAssert.AreEqual(
                 new[]
@@ -44,6 +44,15 @@ namespace BovineLabs.Anchor.Tests.Nav
                     "enter:B",
                 },
                 events);
+
+            Assert.AreEqual(1, aReceiver.EnterCount);
+            Assert.AreEqual(1, aReceiver.ExitCount);
+            Assert.AreEqual(AnchorNavArgument.String("k", "1"), aReceiver.LastEnterArguments[0]);
+            Assert.AreEqual(AnchorNavArgument.String("k", "1"), aReceiver.LastExitArguments[0]);
+
+            Assert.AreEqual(1, bReceiver.EnterCount);
+            Assert.AreEqual(0, bReceiver.ExitCount);
+            Assert.AreEqual(AnchorNavArgument.String("k", "2"), bReceiver.LastEnterArguments[0]);
         }
 
         [Test]
@@ -64,26 +73,6 @@ namespace BovineLabs.Anchor.Tests.Nav
             harness.Host.ClosePopup("popup");
 
             CollectionAssert.AreEqual(new[] { "exit:popup" }, events);
-        }
-
-        [Test]
-        public void NavigationScreenReceiver_GetsEnterAndExitArguments()
-        {
-            using var harness = new TestAnchorNavHostHarness();
-            var aReceiver = harness.RegisterScreen("A");
-            var bReceiver = harness.RegisterScreen("B");
-
-            harness.Host.Navigate("A", AnchorNavArgument.String("k", "1"));
-            harness.Host.Navigate("B", AnchorNavArgument.String("k", "2"));
-
-            Assert.AreEqual(1, aReceiver.EnterCount);
-            Assert.AreEqual(1, aReceiver.ExitCount);
-            Assert.AreEqual(AnchorNavArgument.String("k", "1"), aReceiver.LastEnterArguments[0]);
-            Assert.AreEqual(AnchorNavArgument.String("k", "1"), aReceiver.LastExitArguments[0]);
-
-            Assert.AreEqual(1, bReceiver.EnterCount);
-            Assert.AreEqual(0, bReceiver.ExitCount);
-            Assert.AreEqual(AnchorNavArgument.String("k", "2"), bReceiver.LastEnterArguments[0]);
         }
     }
 }

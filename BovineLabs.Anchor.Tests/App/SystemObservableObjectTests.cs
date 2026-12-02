@@ -24,7 +24,7 @@ namespace BovineLabs.Anchor.Tests.App
         }
 
         [Test]
-        public void SetProperty_UnchangedList_ReturnsFalse()
+        public void SetProperty_List_NotifiesAndMutatesOnlyWhenChanged()
         {
             var observable = new TestSystemObservableObject();
             var changing = 0;
@@ -37,28 +37,10 @@ namespace BovineLabs.Anchor.Tests.App
             list.Add(1);
             ChangedList<int> oldValue = list;
 
-            var result = observable.InvokeSetProperty(oldValue, new[] { 1 }, "Items");
-
-            Assert.IsFalse(result);
+            Assert.IsFalse(observable.InvokeSetProperty(oldValue, new[] { 1 }, "Items"));
             Assert.AreEqual(0, changing);
             Assert.AreEqual(0, changed);
             Assert.AreEqual(1, list.Length);
-            Assert.AreEqual(1, list[0]);
-        }
-
-        [Test]
-        public void SetProperty_ChangedList_ReturnsTrueAndMutates()
-        {
-            var observable = new TestSystemObservableObject();
-            var changing = 0;
-            var changed = 0;
-
-            observable.PropertyChanging += (_, _) => changing++;
-            observable.PropertyChanged += (_, _) => changed++;
-
-            var list = new NativeList<int>(Allocator.Temp);
-            list.Add(1);
-            ChangedList<int> oldValue = list;
 
             var result = observable.InvokeSetProperty(oldValue, new[] { 1, 2 }, "Items");
 

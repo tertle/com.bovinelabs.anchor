@@ -51,23 +51,6 @@ namespace BovineLabs.Anchor.Tests.Components
         }
 
         [Test]
-        public void Button_Activation_UsesCurrentComponentValues()
-        {
-            var button = new Button();
-            ref var feedback = ref button.GetOrAddComponent<AudioFeedback>();
-            feedback.AudioProfile = "updated";
-            feedback.ActivateAudioMode = AnchorAudioOverrideMode.Disabled;
-            button.NotifyComponentChanged(new BindingId("${component:BovineLabs.Anchor.Components.AudioFeedback}.AudioProfile"));
-            button.NotifyComponentChanged(new BindingId("${component:BovineLabs.Anchor.Components.AudioFeedback}.ActivateAudioMode"));
-
-            button.clickable.InvokePressed(null);
-
-            Assert.AreEqual(1, _audio.Calls.Count);
-            Assert.AreEqual("updated", _audio.Calls[0].Profile);
-            Assert.AreEqual(AnchorAudioOverrideMode.Disabled, _audio.Calls[0].Override.Mode);
-        }
-
-        [Test]
         public void Button_RemoveThenReadd_StopsOldSubscriptionAndPlaysOnce()
         {
             var button = new Button();
@@ -99,18 +82,21 @@ namespace BovineLabs.Anchor.Tests.Components
         }
 
         [Test]
-        public void Button_GetOrAddAudioTwice_ReusesConfigurationWithoutDuplicatingActivation()
+        public void Button_GetOrAddAudioTwice_UsesCurrentValuesWithoutDuplicatingActivation()
         {
             var button = new Button();
             button.GetOrAddComponent<AudioFeedback>();
             ref var feedback = ref button.GetOrAddComponent<AudioFeedback>();
             feedback.AudioProfile = "authored";
+            feedback.ActivateAudioMode = AnchorAudioOverrideMode.Disabled;
             button.NotifyComponentChanged(new BindingId("${component:BovineLabs.Anchor.Components.AudioFeedback}.AudioProfile"));
+            button.NotifyComponentChanged(new BindingId("${component:BovineLabs.Anchor.Components.AudioFeedback}.ActivateAudioMode"));
 
             button.clickable.InvokePressed(null);
 
             Assert.AreEqual(1, _audio.Calls.Count);
             Assert.AreEqual("authored", _audio.Calls[0].Profile);
+            Assert.AreEqual(AnchorAudioOverrideMode.Disabled, _audio.Calls[0].Override.Mode);
         }
 
         private sealed class RecordingAudioService : IAudioService

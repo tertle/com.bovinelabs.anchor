@@ -7,7 +7,7 @@ namespace BovineLabs.Anchor.Tests.Elements
     public class OptionPagerTests
     {
         [Test]
-        public void SourceItems_UpdatesOptionsCount_AndClampsSelection()
+        public void SelectedIndex_ClampsToSourceItems_AndIsNegativeWhenEmpty()
         {
             var pager = new OptionPager
             {
@@ -17,21 +17,12 @@ namespace BovineLabs.Anchor.Tests.Elements
 
             Assert.AreEqual(3, pager.optionsCount);
             Assert.AreEqual(2, pager.selectedIndex);
-        }
-
-        [Test]
-        public void SelectedIndex_ClampsInRange_AndIsNegativeWhenEmpty()
-        {
-            var pager = new OptionPager
-            {
-                sourceItems = new List<string> { "A", "B" },
-            };
 
             pager.selectedIndex = -5;
             Assert.AreEqual(0, pager.selectedIndex);
 
             pager.selectedIndex = 99;
-            Assert.AreEqual(1, pager.selectedIndex);
+            Assert.AreEqual(2, pager.selectedIndex);
 
             pager.sourceItems = new List<string>();
             Assert.AreEqual(-1, pager.selectedIndex);

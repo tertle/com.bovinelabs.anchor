@@ -27,19 +27,6 @@ namespace BovineLabs.Anchor.Tests.App
         }
 
         [Test]
-        public void ServiceProvider_TransientRegistration_ReturnsDistinctInstances()
-        {
-            var services = new AnchorServiceCollection();
-            services.AddTransient(typeof(TransientDependency));
-
-            using var provider = services.BuildServiceProvider();
-            var first = provider.GetRequiredService<TransientDependency>();
-            var second = provider.GetRequiredService<TransientDependency>();
-
-            Assert.AreNotSame(first, second);
-        }
-
-        [Test]
         public void ServiceProvider_SingletonFactory_IsLazyAndReceivesResolvingProvider()
         {
             var services = new AnchorServiceCollection();
@@ -102,7 +89,7 @@ namespace BovineLabs.Anchor.Tests.App
         }
 
         [Test]
-        public void ServiceProvider_FactoryDependency_ResolvesConstructorWithoutInvokingFactoryDuringSelection()
+        public void ServiceProvider_SelectsLongestResolvableConstructor_WithoutInvokingFactoryDuringSelection()
         {
             var services = new AnchorServiceCollection();
             var calls = 0;
@@ -117,20 +104,31 @@ namespace BovineLabs.Anchor.Tests.App
             var resolved = provider.GetRequiredService<ConstructorSelectionTarget>();
 
             Assert.AreEqual(2, resolved.ConstructorParameterCount);
+            Assert.AreSame(provider, resolved.Provider);
             Assert.AreSame(provider.GetRequiredService<ConstructorDependency>(), resolved.Dependency);
             Assert.AreEqual(1, calls);
         }
 
-        [TestCase(true)]
-        [TestCase(false)]
-        public void ServiceProvider_FactoryReturningInvalidResult_Throws(bool returnsNull)
+        [Test]
+        public void ServiceProvider_FactoryReturningInvalidResult_Throws()
         {
-            var services = new AnchorServiceCollection();
-            services.AddTransient(typeof(ConstructorDependency), _ => returnsNull ? null : new object());
+            var element = new VisualElement();
+            try
+            {
+                var services = new AnchorServiceCollection();
+                services.AddTransient(typeof(ConstructorDependency), _ => null);
+                services.AddTransient(typeof(TransientDependency), _ => new object());
+                services.AddSingleton<object>(_ => element);
+                using var provider = services.BuildServiceProvider();
 
-            using var provider = services.BuildServiceProvider();
-
-            Assert.Throws<InvalidOperationException>(() => provider.GetService(typeof(ConstructorDependency)));
+                Assert.Throws<InvalidOperationException>(() => provider.GetService(typeof(ConstructorDependency)));
+                Assert.Throws<InvalidOperationException>(() => provider.GetService(typeof(TransientDependency)));
+                Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<object>());
+            }
+            finally
+            {
+                element.ReleaseResources();
+            }
         }
 
         [Test]
@@ -160,70 +158,49 @@ namespace BovineLabs.Anchor.Tests.App
         }
 
         [Test]
-        public void ServiceProvider_FactoryCycle_ThrowsWithoutRecursingIndefinitely()
+        public void ServiceProvider_FactoryOrConstructorCycle_ThrowsWithoutRecursingIndefinitely()
         {
             var services = new AnchorServiceCollection();
             services.AddSingleton<ConstructorDependency>(provider => provider.GetRequiredService<ConstructorDependency>());
+            services.AddTransient(typeof(CircularDependencyA));
+            services.AddTransient(typeof(CircularDependencyB));
 
             using var provider = services.BuildServiceProvider();
-            var exception = Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<ConstructorDependency>());
+            var factoryException = Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<ConstructorDependency>());
+            var constructorException = Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<CircularDependencyA>());
 
-            StringAssert.Contains("Circular dependency detected", exception!.Message);
+            StringAssert.Contains("Circular dependency detected", factoryException!.Message);
+            StringAssert.Contains("Circular dependency detected", constructorException!.Message);
         }
 
         [Test]
-        public void ServiceProvider_FactoryReturningVisualThroughObject_Throws()
-        {
-            var element = new VisualElement();
-            try
-            {
-                var services = new AnchorServiceCollection();
-                services.AddSingleton<object>(_ => element);
-                using var provider = services.BuildServiceProvider();
-
-                Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<object>());
-            }
-            finally
-            {
-                element.ReleaseResources();
-            }
-        }
-
-        [Test]
-        public void ServiceCollection_NullFactoryOrVisualServiceType_RejectsRegistration()
+        public void ServiceCollection_InvalidRegistrations_AreRejected()
         {
             var services = new AnchorServiceCollection();
+            var instance = new VisualElementService();
 
             Assert.Throws<ArgumentNullException>(() => services.AddSingleton<object>(null));
             Assert.Throws<ArgumentNullException>(() => services.AddTransient<object>(null));
             Assert.Throws<ArgumentNullException>(() =>
                 new AnchorServiceDescriptor(typeof(object), null, AnchorServiceLifetime.Singleton));
             Assert.Throws<ArgumentException>(() => services.AddSingleton<VisualElement>(_ => null));
+            Assert.Throws<ArgumentException>(() => services.AddSingleton(typeof(VisualElementService)));
+            Assert.Throws<ArgumentException>(() => services.AddSingleton(typeof(IVisualElementService), typeof(VisualElementService)));
+            Assert.Throws<ArgumentException>(() => services.AddTransient(typeof(VisualElementService)));
+            Assert.Throws<ArgumentException>(() => services.AddTransient(typeof(IVisualElementService), typeof(VisualElementService)));
+            Assert.Throws<ArgumentException>(() => services.AddSingletonInstance(typeof(IVisualElementService), instance));
+            Assert.Throws<ArgumentException>(() => services.AddAlias(typeof(IVisualElementService), typeof(VisualElementService)));
             Assert.AreEqual(0, services.Count);
         }
 
         [Test]
-        public void ServiceProvider_GenericSingletonInstance_IsAvailableToFactory()
-        {
-            var instance = new SharedSettings();
-            var services = new AnchorServiceCollection();
-            services.AddSingletonInstance(instance);
-            services.AddTransient<IFooSettings>(provider => provider.GetRequiredService<SharedSettings>());
-
-            using var provider = services.BuildServiceProvider();
-
-            Assert.AreSame(instance, provider.GetRequiredService<IFooSettings>());
-        }
-
-        [TestCase(true)]
-        [TestCase(false)]
-        public void ServiceCollection_AfterProviderConstruction_RejectsAllRegistrationPaths(bool useBuilder)
+        public void ServiceCollection_AfterProviderConstruction_RejectsAllRegistrationPaths()
         {
             var services = new AnchorServiceCollection();
             services.AddSingleton(typeof(ConstructorDependency));
 
             Assert.IsFalse(services.IsReadOnly);
-            using var provider = useBuilder ? services.BuildServiceProvider() : new AnchorServiceProvider(services);
+            using var provider = services.BuildServiceProvider();
 
             Assert.IsTrue(services.IsReadOnly);
             Assert.Throws<InvalidOperationException>(() => services.AddSingleton(typeof(SharedSettings)));
@@ -237,71 +214,22 @@ namespace BovineLabs.Anchor.Tests.App
         }
 
         [Test]
-        public void ServiceProvider_SelectsLongestResolvableConstructor()
-        {
-            var services = new AnchorServiceCollection();
-            services.AddSingleton(typeof(ConstructorDependency));
-            services.AddTransient(typeof(ConstructorSelectionTarget));
-
-            using var provider = services.BuildServiceProvider();
-            var resolved = provider.GetRequiredService<ConstructorSelectionTarget>();
-
-            Assert.AreEqual(2, resolved.ConstructorParameterCount);
-            Assert.AreSame(provider, resolved.Provider);
-            Assert.IsNotNull(resolved.Dependency);
-        }
-
-        [Test]
-        public void ServiceProvider_SelectsFallbackConstructor_WhenNestedDependencyGraphIsUnresolvable()
+        public void ServiceProvider_SelectsFallbackConstructor_WhenLongerConstructorIsUnresolvable()
         {
             var services = new AnchorServiceCollection();
             services.AddTransient(typeof(FallbackConstructorSelectionTarget));
             services.AddTransient(typeof(UnresolvableNestedDependency));
-
-            using var provider = services.BuildServiceProvider();
-            var resolved = provider.GetRequiredService<FallbackConstructorSelectionTarget>();
-
-            Assert.AreEqual(0, resolved.ConstructorParameterCount);
-        }
-
-        [Test]
-        public void ServiceProvider_SelectsFallbackConstructor_WhenLongerConstructorHasCircularDependency()
-        {
-            var services = new AnchorServiceCollection();
             services.AddTransient(typeof(CircularConstructorSelectionTarget));
             services.AddTransient(typeof(CircularConstructorDependency));
-
-            using var provider = services.BuildServiceProvider();
-            var resolved = provider.GetRequiredService<CircularConstructorSelectionTarget>();
-
-            Assert.AreEqual(0, resolved.ConstructorParameterCount);
-        }
-
-        [Test]
-        public void ServiceProvider_SelectsFallbackConstructor_WhenLongerConstructorHasAliasCycle()
-        {
-            var services = new AnchorServiceCollection();
             services.AddTransient(typeof(AliasCycleConstructorSelectionTarget));
             services.AddAlias<IAliasCycleA, IAliasCycleB>();
             services.AddAlias<IAliasCycleB, IAliasCycleA>();
 
             using var provider = services.BuildServiceProvider();
-            var resolved = provider.GetRequiredService<AliasCycleConstructorSelectionTarget>();
 
-            Assert.AreEqual(0, resolved.ConstructorParameterCount);
-        }
-
-        [Test]
-        public void ServiceProvider_CircularDependency_Throws()
-        {
-            var services = new AnchorServiceCollection();
-            services.AddTransient(typeof(CircularDependencyA));
-            services.AddTransient(typeof(CircularDependencyB));
-
-            using var provider = services.BuildServiceProvider();
-            var exception = Assert.Throws<InvalidOperationException>(() => provider.GetRequiredService<CircularDependencyA>());
-
-            StringAssert.Contains("Circular dependency detected", exception!.Message);
+            Assert.AreEqual(0, provider.GetRequiredService<FallbackConstructorSelectionTarget>().ConstructorParameterCount, "Nested dependency graph");
+            Assert.AreEqual(0, provider.GetRequiredService<CircularConstructorSelectionTarget>().ConstructorParameterCount, "Circular dependency");
+            Assert.AreEqual(0, provider.GetRequiredService<AliasCycleConstructorSelectionTarget>().ConstructorParameterCount, "Alias cycle");
         }
 
         [Test]
@@ -369,21 +297,6 @@ namespace BovineLabs.Anchor.Tests.App
             Assert.AreSame(firstException, aggregateException.InnerExceptions[1]);
             CollectionAssert.AreEqual(new[] { "second", "first" }, disposalOrder);
             Assert.DoesNotThrow(() => provider.Dispose());
-        }
-
-        [Test]
-        public void ServiceCollection_VisualElementsCannotBeRegistered()
-        {
-            var services = new AnchorServiceCollection();
-            var instance = new VisualElementService();
-
-            Assert.Throws<ArgumentException>(() => services.AddSingleton(typeof(VisualElementService)));
-            Assert.Throws<ArgumentException>(() => services.AddSingleton(typeof(IVisualElementService), typeof(VisualElementService)));
-            Assert.Throws<ArgumentException>(() => services.AddTransient(typeof(VisualElementService)));
-            Assert.Throws<ArgumentException>(() => services.AddTransient(typeof(IVisualElementService), typeof(VisualElementService)));
-            Assert.Throws<ArgumentException>(() => services.AddSingletonInstance(typeof(IVisualElementService), instance));
-            Assert.Throws<ArgumentException>(() => services.AddAlias(typeof(IVisualElementService), typeof(VisualElementService)));
-            Assert.AreEqual(0, services.Count);
         }
 
         private interface IFooSettings

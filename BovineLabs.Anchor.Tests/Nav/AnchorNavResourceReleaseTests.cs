@@ -128,6 +128,7 @@ namespace BovineLabs.Anchor.Tests.Nav
             Assert.IsFalse(screen.resourcesReleased);
             Assert.AreEqual(2, receiver.EnterCount);
             Assert.AreEqual(0, receiver.ExitCount);
+            Assert.AreEqual(AnchorNavArgument.String("value", "2"), receiver.LastEnterArguments[0]);
             harness.Host.ClearNavigation();
         }
 

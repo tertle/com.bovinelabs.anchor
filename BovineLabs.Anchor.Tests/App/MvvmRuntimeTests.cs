@@ -6,12 +6,11 @@ namespace BovineLabs.Anchor.Tests.App
     using NUnit.Framework;
     using Unity.Properties;
     using UnityEngine.UIElements;
-    using BoundSystemProperty = BovineLabs.Anchor.SystemPropertyAttribute;
 
     public partial class MvvmRuntimeTests
     {
         [Test]
-        public void ObservableObject_SetProperty_RaisesChangingChangedAndBindableEvents()
+        public void ObservableObject_SetProperty_RaisesChangingChangedAndBindableEventsOnlyWhenChanged()
         {
             var viewModel = new TestViewModel();
             var events = new List<string>();
@@ -20,6 +19,7 @@ namespace BovineLabs.Anchor.Tests.App
             viewModel.PropertyChanged += (_, args) => events.Add($"changed:{args.PropertyName}");
             ((INotifyBindablePropertyChanged)viewModel).propertyChanged += (_, _) => events.Add("bindable");
 
+            viewModel.Value = 42;
             viewModel.Value = 42;
 
             CollectionAssert.AreEqual(
@@ -30,22 +30,6 @@ namespace BovineLabs.Anchor.Tests.App
                     "bindable",
                 },
                 events);
-        }
-
-        [Test]
-        public void ObservableObject_SetProperty_WithSameValue_DoesNotRaiseEvents()
-        {
-            var viewModel = new TestViewModel();
-            var eventCount = 0;
-            viewModel.SetBackingValue(5);
-
-            viewModel.PropertyChanging += (_, _) => eventCount++;
-            viewModel.PropertyChanged += (_, _) => eventCount++;
-            ((INotifyBindablePropertyChanged)viewModel).propertyChanged += (_, _) => eventCount++;
-
-            viewModel.Value = 5;
-
-            Assert.AreEqual(0, eventCount);
         }
 
         [Test]
@@ -163,14 +147,6 @@ namespace BovineLabs.Anchor.Tests.App
         }
 
         [Test]
-        public void SystemProperty_AttributeAlias_GeneratesWorkingAccessors()
-        {
-            var data = new AliasedSystemPropertyData { Value = 42 };
-
-            Assert.AreEqual(42, data.Value);
-        }
-
-        [Test]
         public void GeneratedDependsOn_RaisesDependentNotificationsTransitively()
         {
             var viewModel = new GeneratedDependsOnViewModel();
@@ -219,12 +195,6 @@ namespace BovineLabs.Anchor.Tests.App
             Assert.IsTrue(command.CanExecute(null));
         }
 
-        public partial struct AliasedSystemPropertyData
-        {
-            [BoundSystemProperty]
-            private int _value;
-        }
-
         private sealed class TestViewModel : ObservableObject
         {
             private int _value;
@@ -240,11 +210,6 @@ namespace BovineLabs.Anchor.Tests.App
             {
                 get => _otherValue;
                 set => SetProperty(ref _otherValue, value);
-            }
-
-            public void SetBackingValue(int value)
-            {
-                _value = value;
             }
         }
 

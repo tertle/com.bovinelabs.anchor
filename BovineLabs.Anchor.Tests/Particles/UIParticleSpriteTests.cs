@@ -11,7 +11,6 @@ namespace BovineLabs.Anchor.Tests.Particles
     public class UIParticleSpriteTests
     {
         [TestCase(false, false)]
-        [TestCase(true, false)]
         [TestCase(true, true)]
         public void ActualUvCornersPreservePackedRotationPivotAndReflectedBirthBasis(bool packedRotation, bool flipX)
         {

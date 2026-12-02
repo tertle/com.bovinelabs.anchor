@@ -32,18 +32,7 @@ namespace BovineLabs.Anchor.Tests.Nav
         }
 
         [Test]
-        public void ReleaseStateHandle_ValidRestoreFalse_RemovesSavedStateOnly()
-        {
-            using var harness = new TestAnchorNavHostHarness();
-
-            var handle = harness.Host.SaveStateHandle();
-
-            Assert.IsTrue(harness.Host.ReleaseStateHandle(handle, restore: false));
-            Assert.IsFalse(harness.Host.ReleaseStateHandle(handle, restore: false));
-        }
-
-        [Test]
-        public void ReleaseStateHandle_ValidRestoreTrue_RestoresSavedNavigation()
+        public void ReleaseStateHandle_RestoreFalseRemovesSavedStateOnly_RestoreTrueRestoresSavedNavigation()
         {
             using var harness = new TestAnchorNavHostHarness();
             harness.RegisterScreen("base");
@@ -52,8 +41,13 @@ namespace BovineLabs.Anchor.Tests.Nav
             harness.Host.Navigate("base");
             harness.Host.Navigate("popup", new AnchorNavOptions { PopupStrategy = AnchorPopupStrategy.PopupOnCurrent });
             var handle = harness.Host.SaveStateHandle();
+            var discarded = harness.Host.SaveStateHandle();
 
             harness.Host.ClearNavigation();
+
+            Assert.IsTrue(harness.Host.ReleaseStateHandle(discarded, restore: false));
+            Assert.IsFalse(harness.Host.ReleaseStateHandle(discarded, restore: false));
+            Assert.IsNull(harness.Host.CurrentDestination);
 
             var released = harness.Host.ReleaseStateHandle(handle, restore: true);
 
