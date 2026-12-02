@@ -3,6 +3,7 @@
 ## [2.0.0-pre.9] - Unreleased
 
 ### Changed
+* Unity 7000.0.0a23 or newer is required.
 * Added Unity Profiler markers for Anchor's code reload initialization hooks.
 * Updated BovineLabs dependencies to `2.0.0-pre.9`.
 
